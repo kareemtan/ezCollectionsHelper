@@ -13,6 +13,11 @@ Core.name = "Core"
 function Core.prototype.____constructor(self)
     self.OnAddonMessage = function(____, event, sender, ____type, prefix, message, target)
         if prefix == "ezCollections" then
+            -- Check if this is a playerbot account and skip processing if so
+            if AccountWideUtils and AccountWideUtils.isPlayerBotAccount and AccountWideUtils.isPlayerBotAccount(sender:GetAccountId()) then
+                return true
+            end
+            
             local messageHandler = __TS__New(MessageHandler)
             local request = __TS__New(Common.Request, message)
             if request.command == "VERSION" and request.subCommand == Common.Settings.addonVersion then
@@ -310,9 +315,19 @@ function Core.prototype.____constructor(self)
         return true
     end
     self.OnLogin = function(____, event, player)
+        -- Check if this is a playerbot account and skip processing if so
+        if AccountWideUtils and AccountWideUtils.isPlayerBotAccount and AccountWideUtils.isPlayerBotAccount(player:GetAccountId()) then
+            return
+        end
+        
         self.Data:CleanTransmogDb(player:GetGUIDLow())
     end
     self.OnLogout = function(____, event, player)
+        -- Check if this is a playerbot account and skip processing if so
+        if AccountWideUtils and AccountWideUtils.isPlayerBotAccount and AccountWideUtils.isPlayerBotAccount(player:GetAccountId()) then
+            return
+        end
+        
         self.Data:CleanTransmogDb(player:GetGUIDLow())
     end
     self.Data = __TS__New(Data)
