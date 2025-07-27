@@ -8,13 +8,45 @@ local ____data = require("ezCollectionsHelper.utls.data")
 local Data = ____data.Data
 local ____common = require("ezCollectionsHelper.utls.common")
 local Common = ____common.Common
+
+-- Bot detection utilities
+local hasPlayerbots = nil
+local botCache = {}
+
+local function checkCoreVersion()
+    -- Detect whether we're on Playerbot branch
+    if hasPlayerbots == nil then
+        local coreVersion = GetCoreVersion()
+        hasPlayerbots = coreVersion and coreVersion:lower():find("playerbot") ~= nil
+    end
+end
+
+local function isPlayerBotAccount(accountId)
+    checkCoreVersion()
+
+    if not hasPlayerbots then return false end
+
+    local cached = botCache[accountId]
+    if cached ~= nil then return cached end
+
+    local result = AuthDBQuery(string.format("SELECT username FROM account WHERE id = %d", accountId))
+    if result then
+        local username = result:GetString(0)
+        local isBot = username:sub(1, 7) == "EVRYBOT"
+        botCache[accountId] = isBot
+        return isBot
+    end
+
+    botCache[accountId] = false
+    return false
+end
 local Core = __TS__Class()
 Core.name = "Core"
 function Core.prototype.____constructor(self)
     self.OnAddonMessage = function(____, event, sender, ____type, prefix, message, target)
         if prefix == "ezCollections" then
             -- Check if this is a playerbot account and skip processing if so
-            if AccountWideUtils and AccountWideUtils.isPlayerBotAccount and AccountWideUtils.isPlayerBotAccount(sender:GetAccountId()) then
+            if isPlayerBotAccount(sender:GetAccountId()) then
                 return true
             end
             
@@ -316,7 +348,7 @@ function Core.prototype.____constructor(self)
     end
     self.OnLogin = function(____, event, player)
         -- Check if this is a playerbot account and skip processing if so
-        if AccountWideUtils and AccountWideUtils.isPlayerBotAccount and AccountWideUtils.isPlayerBotAccount(player:GetAccountId()) then
+        if isPlayerBotAccount(player:GetAccountId()) then
             return
         end
         
@@ -324,7 +356,7 @@ function Core.prototype.____constructor(self)
     end
     self.OnLogout = function(____, event, player)
         -- Check if this is a playerbot account and skip processing if so
-        if AccountWideUtils and AccountWideUtils.isPlayerBotAccount and AccountWideUtils.isPlayerBotAccount(player:GetAccountId()) then
+        if isPlayerBotAccount(player:GetAccountId()) then
             return
         end
         
